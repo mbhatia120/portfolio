@@ -18,7 +18,17 @@ const navItems = [
 export function Header() {
   const pathname = usePathname();
   const [openPath, setOpenPath] = useState<string | null>(null);
+  const [scrolled, setScrolled] = useState(false);
   const mobileOpen = openPath === pathname;
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 12);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -38,7 +48,14 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/85 backdrop-blur-md">
+    <header
+      className={cn(
+        'sticky top-0 z-40 w-full border-b bg-background/85 backdrop-blur-md transition-all duration-300',
+        scrolled
+          ? 'border-border shadow-sm bg-background/95'
+          : 'border-border/60'
+      )}
+    >
       <nav
         aria-label="Primary navigation"
         className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6"
@@ -60,10 +77,11 @@ export function Header() {
                     href={item.href}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'text-sm font-medium transition-colors rounded-sm py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      'relative py-1 text-sm font-medium transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      'after:absolute after:bottom-0 after:left-0 after:h-[2px] after:w-full after:origin-left after:rounded-full after:bg-primary after:transition-transform after:duration-200',
                       active
-                        ? 'text-primary'
-                        : 'text-muted-foreground hover:text-foreground'
+                        ? 'text-primary after:scale-x-100'
+                        : 'text-muted-foreground hover:text-foreground after:scale-x-0 hover:after:scale-x-100'
                     )}
                   >
                     {item.label}
@@ -97,7 +115,7 @@ export function Header() {
       {mobileOpen && (
         <div
           id="mobile-nav-menu"
-          className="border-t border-border bg-background px-4 py-4 md:hidden"
+          className="animate-slide-down border-t border-border bg-background px-4 py-4 md:hidden"
         >
           <ul className="flex flex-col gap-2">
             {navItems.map((item) => {

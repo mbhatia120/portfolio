@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import remarkGfm from 'remark-gfm';
 import { CopyLinkButton } from '@/components/CopyLinkButton';
+import { ReadingProgress } from '@/components/ReadingProgress';
 import { siteConfig } from '@/data/site';
 import { getAdjacentPosts, getAllPosts, getPostBySlug } from '@/lib/blog';
 
@@ -83,7 +84,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-14 sm:px-6 sm:py-20">
-      <article>
+      <ReadingProgress />
+      <article className="animate-fade-up">
         <header className="mb-10 border-b border-border pb-8">
           <Link
             href="/blog"

@@ -25,7 +25,7 @@ export default function BlogPage() {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-14 sm:px-6 sm:py-20">
-      <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+      <div className="animate-fade-up mb-10 flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-3">
           <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             Blog

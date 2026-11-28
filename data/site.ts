@@ -21,8 +21,8 @@ export const siteConfig = {
     'Software Engineer at Goldman Sachs, managing transactions for GS Bank. Exploring technology, systems, psychology, and writing.',
   headline: 'Software Engineer at Goldman Sachs, managing transactions for GS Bank.',
   email: 'mbhatia120@gmail.com',
-  avatar: '/Mohit_Bhatia.webp',
-  avatarFallback: '/Mohit_Bhatia.jpg',
+  avatar: '/anime-avatar.svg',
+  avatarFallback: '/Mohit_Bhatia.webp',
   ogImage: '/image.png',
   social: [
     {
