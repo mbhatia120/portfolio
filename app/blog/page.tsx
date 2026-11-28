@@ -1,61 +1,50 @@
-import { blogPost as post1 } from '../data/blogs/post-1';
-import { blogPost as post2 } from '../data/blogs/post-2';
-import { blogPost as post3 } from '../data/blogs/post-3';
-import { blogPost as post4 } from '../data/blogs/post-4';
+import { Rss } from 'lucide-react';
+import type { Metadata } from 'next';
+import { BlogList } from '@/components/BlogList';
+import { getAllPosts, type BlogPostMeta } from '@/lib/blog';
 
-export default function Blog() {
-  // Static blog posts array
-  const blogPosts = [post4, post3, post2, post1];
-  
+export const metadata: Metadata = {
+  title: 'Blog',
+  description:
+    'Essays and personal reflections by Mohit Bhatia on philosophy, risk, psychology, and life.',
+  alternates: {
+    canonical: '/blog',
+  },
+};
+
+export default function BlogPage() {
+  const posts = getAllPosts();
+  const postMetas: BlogPostMeta[] = posts.map(({ content: _content, ...meta }) => {
+    void _content;
+    return meta;
+  });
+
+  const tags = Array.from(
+    new Set(postMetas.flatMap((post) => post.tags))
+  ).sort();
+
   return (
-    <div className="min-h-screen bg-white">
-      <header className="fixed top-0 w-full bg-white/80 backdrop-blur-sm border-b z-10">
-        <nav className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
-          <a href="/" className="text-xl font-semibold transition-colors hover:text-blue-600">
-            Mohit Bhatia
-          </a>
-          <div className="space-x-8">
-            <a href="/" className="transition-all hover:text-blue-600 hover:underline hover:underline-offset-4">Home</a>
-            <a href="/blog" className="transition-all hover:text-blue-600 hover:underline hover:underline-offset-4">Blog</a>
-            <a href="/projects" className="transition-all hover:text-blue-600 hover:underline hover:underline-offset-4">Projects</a>
-          </div>
-        </nav>
-      </header>
-
-      <main className="pt-32 pb-20">
-        <div className="max-w-3xl mx-auto px-6">
-          <h1 className="text-4xl font-bold mb-12">Blog</h1>
-          <div className="space-y-6">
-            {blogPosts.map((post) => (
-              <a 
-                href={`/blog/${post.slug}`}
-                key={post.slug} 
-                className="block group"
-              >
-                <article className="p-4 border border-gray-200 rounded-lg transition-all duration-300 hover:border-gray-200 hover:shadow-md hover:bg-gray-50">
-                  <div className="space-y-3">
-                    <span className="text-sm text-gray-500">{post.date}</span>
-                    <h2 className="text-2xl font-semibold transition-colors duration-300 group-hover:text-blue-600">
-                      {post.title}
-                    </h2>
-                    <p className="text-gray-600 leading-relaxed">
-                      {post.excerpt}
-                    </p>
-                    <div className="pt-2">
-                      <span className="inline-flex items-center text-sm font-medium text-blue-600 opacity-0 transform translate-x-0 transition-all duration-300 group-hover:opacity-100 group-hover:translate-x-2">
-                        Read more 
-                        <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
-                        </svg>
-                      </span>
-                    </div>
-                  </div>
-                </article>
-              </a>
-            ))}
-          </div>
+    <main className="mx-auto max-w-3xl px-4 py-14 sm:px-6 sm:py-20">
+      <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-3">
+          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            Blog
+          </h1>
+          <p className="text-base text-muted-foreground sm:text-lg">
+            Personal essays and notes on life, systems, psychology, and philosophy.
+          </p>
         </div>
-      </main>
-    </div>
+
+        <a
+          href="/rss.xml"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Rss className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+          <span>RSS Feed</span>
+        </a>
+      </div>
+
+      <BlogList posts={postMetas} tags={tags} />
+    </main>
   );
 }

@@ -1,113 +1,185 @@
-// app/blog/[slug]/page.js
-import { notFound } from "next/navigation";
+import { ArrowLeft, ArrowRight, Calendar, Clock } from 'lucide-react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { MDXRemote } from 'next-mdx-remote/rsc';
+import remarkGfm from 'remark-gfm';
+import { CopyLinkButton } from '@/components/CopyLinkButton';
+import { siteConfig } from '@/data/site';
+import { getAdjacentPosts, getAllPosts, getPostBySlug } from '@/lib/blog';
 
-// Import all blog posts
-import { blogPost as post1 } from "../../data/blogs/post-1";
-import { blogPost as post2 } from "../../data/blogs/post-2";
-import { blogPost as post3 } from "../../data/blogs/post-3";
-import { blogPost as post4 } from "../../data/blogs/post-4";
-
-// In a real application, you would likely fetch this data dynamically
-const blogPosts = {
-  "post-1": post1,
-  "post-2": post2,
-  "post-3": post3,
-  "post-4": post4
-};
-
-// This function tells Next.js which paths to pre-render
-export async function generateStaticParams() {
-  // Return an array of objects with the slug parameter
-  return [{ slug: "post-1" }, { slug: "post-2" }, { slug: "post-3" }, {slug: "post-4"}];
+interface BlogPostPageProps {
+  params: Promise<{ slug: string }>;
 }
 
-export default function BlogPost({
-  params,
-}: {
-  params: { slug: keyof typeof blogPosts };
-}) {
-  const { slug } = params;
-  const post = blogPosts[slug];
+export async function generateStaticParams() {
+  return getAllPosts().map((post) => ({
+    slug: post.slug,
+  }));
+}
 
-  // If the post doesn't exist, show a 404 page
+export async function generateMetadata({
+  params,
+}: BlogPostPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const post = getPostBySlug(slug);
+
+  if (!post) {
+    return {
+      title: 'Post Not Found',
+    };
+  }
+
+  const canonicalUrl = `${siteConfig.url}/blog/${post.slug}`;
+
+  return {
+    title: post.title,
+    description: post.excerpt || siteConfig.description,
+    alternates: {
+      canonical: `/blog/${post.slug}`,
+    },
+    openGraph: {
+      type: 'article',
+      url: canonicalUrl,
+      title: post.title,
+      description: post.excerpt || siteConfig.description,
+      publishedTime: `${post.date}T00:00:00Z`,
+      authors: [siteConfig.name],
+      tags: post.tags,
+    },
+    twitter: {
+      card: 'summary',
+      title: post.title,
+      description: post.excerpt || siteConfig.description,
+      creator: '@mbhatia120',
+    },
+  };
+}
+
+export default async function BlogPostPage({ params }: BlogPostPageProps) {
+  const { slug } = await params;
+  const post = getPostBySlug(slug);
+
   if (!post) {
     notFound();
   }
 
-  // Convert markdown-like content to paragraphs and headers
-  const renderContent = () => {
-    return post.content
-      .split("\n")
-      .map((line, index) => {
-        if (line.trim().startsWith("# ")) {
-          return (
-            <h1 key={index} className="text-3xl font-bold mt-8 mb-4">
-              {line.replace("# ", "")}
-            </h1>
-          );
-        } else if (line.trim().startsWith("## ")) {
-          return (
-            <h2 key={index} className="text-2xl font-bold mt-6 mb-3">
-              {line.replace("## ", "")}
-            </h2>
-          );
-        } else if (line.trim().startsWith("- ")) {
-            return (
-              <p key={index} className="mb-2 text-gray-700 leading-relaxed pl-4 flex items-start gap-2">
-                <span className="text-black">●</span>
-                <span className="flex-1">{line.trim().replace("- ", " ")}</span>
-              </p>
-            );
-          }
-        else if (line.trim()) {
-          return (
-            <p key={index} className="mb-4 text-gray-700 leading-relaxed">
-              {line}
-            </p>
-          );
-        }
-        return null;
-      })
-      .filter(Boolean);
+  const { previous, next } = getAdjacentPosts(slug);
+  const postUrl = `${siteConfig.url}/blog/${post.slug}`;
+
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.title,
+    description: post.excerpt,
+    datePublished: `${post.date}T00:00:00Z`,
+    url: postUrl,
+    author: {
+      '@type': 'Person',
+      name: siteConfig.name,
+      url: siteConfig.url,
+    },
   };
 
   return (
-    <div className="min-h-screen bg-white">
-      <header className="fixed top-0 w-full bg-white/80 backdrop-blur-sm border-b z-10">
-        <nav className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
-          <a href="/" className="text-xl font-semibold">
-            Mohit Bhatia
-          </a>
-          <div className="space-x-8">
-            <a href="/" className="hover:text-gray-600">
-              Home
-            </a>
-            <a href="/blog" className="hover:text-gray-600">
-              Blog
-            </a>
-            <a href="/projects" className="hover:text-gray-600">
-              Projects
-            </a>
-          </div>
-        </nav>
-      </header>
+    <main className="mx-auto max-w-3xl px-4 py-14 sm:px-6 sm:py-20">
+      <article>
+        <header className="mb-10 border-b border-border pb-8">
+          <Link
+            href="/blog"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>Back to all posts</span>
+          </Link>
 
-      <main className="pt-32 pb-20">
-        <div className="max-w-3xl mx-auto px-6">
-          <div className="mb-8">
-            <span className="text-sm text-gray-500">{post.date}</span>
-            <h1 className="text-4xl font-bold mt-2">{post.title}</h1>
+          <h1 className="mt-6 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            {post.title}
+          </h1>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+              <time dateTime={post.date} className="inline-flex items-center gap-1.5">
+                <Calendar className="h-4 w-4" aria-hidden="true" />
+                {post.formattedDate}
+              </time>
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="h-4 w-4" aria-hidden="true" />
+                {post.readingTime}
+              </span>
+            </div>
+            <CopyLinkButton url={postUrl} />
           </div>
 
-          <div className="prose max-w-none">{renderContent()}</div>
+          {post.tags.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {post.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-md bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+        </header>
 
-          <div className="mt-12">
-            <a href="/blog" className="text-blue-600 hover:underline">
-              ← Back to all posts
-            </a>
-          </div>
+        <div className="prose prose-neutral max-w-none font-serif text-[1.0625rem] leading-relaxed dark:prose-invert prose-headings:font-sans prose-headings:tracking-tight prose-a:text-primary prose-a:no-underline hover:prose-a:underline">
+          <MDXRemote
+            source={post.content}
+            options={{
+              mdxOptions: {
+                remarkPlugins: [remarkGfm],
+              },
+            }}
+          />
         </div>
-      </main>
-    </div>
+      </article>
+
+      {(previous || next) && (
+        <nav
+          aria-label="Adjacent blog posts"
+          className="mt-14 grid gap-4 border-t border-border pt-8 sm:grid-cols-2"
+        >
+          {previous ? (
+            <Link
+              href={`/blog/${previous.slug}`}
+              className="group rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/40"
+            >
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                Previous post
+              </span>
+              <p className="mt-1 font-semibold text-card-foreground transition-colors group-hover:text-primary">
+                {previous.title}
+              </p>
+            </Link>
+          ) : (
+            <div />
+          )}
+
+          {next && (
+            <Link
+              href={`/blog/${next.slug}`}
+              className="group rounded-xl border border-border bg-card p-4 text-right transition-colors hover:border-primary/40"
+            >
+              <span className="inline-flex items-center justify-end gap-1 text-xs font-medium text-muted-foreground">
+                Next post
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+              <p className="mt-1 font-semibold text-card-foreground transition-colors group-hover:text-primary">
+                {next.title}
+              </p>
+            </Link>
+          )}
+        </nav>
+      )}
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
+    </main>
   );
 }
